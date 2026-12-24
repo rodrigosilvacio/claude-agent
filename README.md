@@ -2,6 +2,44 @@
 
 Repositório com Projetos desenvolvidos com Claude Code como exemplo.
 
+## Muse: Espaço Corretores (`/muse`)
+
+O Muse envia os atendimentos dos corretores para a edge function `muse-api` e
+a tela mostra tudo em tempo real: funil por etapa, follow-ups atrasados,
+valores e o histórico de envios com o JSON recebido.
+
+URL base: `https://xtrvojnauvkkterogrst.supabase.co/functions/v1/muse-api`
+
+| Endpoint | Para quê |
+|---|---|
+| `GET /api/v1/health` | Testar URL e chave |
+| `POST /api/v1/integracoes/muse/atendimentos/sync` | Lote (até 2000 itens e 5 MB) |
+| `POST /api/v1/integracoes/muse/eventos` | Um evento por vez |
+| `GET /api/v1/integracoes/muse/atendimentos` | Conferência (`updated_since`, `limit` até 500, `offset`) |
+
+Decisões sobre pontos que o contrato deixa em aberto:
+
+- **Chave:** `Authorization: Bearer`. Criada na tela ("Conectar o Muse"),
+  exibida uma única vez e guardada só como hash. Limite de 120 chamadas por
+  minuto por chave (`429` com `Retry-After`).
+- **HMAC (só em `/eventos`, opcional):** configure a secret `MUSE_HMAC_SECRET`.
+  Se `X-Muse-Signature` vier, ela é sempre conferida; sem a secret, `401`.
+  `X-Muse-Timestamp` aceita segundos, milissegundos ou ISO 8601.
+- **Reenvio:** o mesmo `sync_id` devolve o resultado original com
+  `"duplicate": true`; o mesmo `event_id`, `"status": "duplicate"`.
+- **Exclusão:** só pela lista explícita ou por `atendimento.deleted`, nunca por
+  ausência, nem em `mode: full`. No lote, vale a data de `generated_at`. Uma
+  exclusão sem efeito conta em `ignored`. O registro sai da tabela, e
+  `muse_exclusoes` impede que um envio atrasado o traga de volta. O JSON
+  original continua em `muse_envios` até o fim da retenção.
+- **Retenção:** um job diário do `pg_cron` apaga o JSON original após 90 dias.
+  Identificador e resultado do envio ficam, para manter a idempotência.
+- **`is_demo: true`:** guardado e marcado. A tela nunca soma exemplo com real.
+- **Acesso à tela:** login e e-mail presente em `muse_acessos`.
+
+Migrations `0065` e `0066`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
+Testes: `cd supabase/functions/muse-api && node --experimental-strip-types --test`.
+
 ## Agente do Drive (`/drive-agente`)
 
 Página de perguntas e respostas sobre os documentos de uma pasta do Google
