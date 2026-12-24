@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Muse: dados recebidos</title>
+<meta name="robots" content="noindex" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --fundo: light-dark(#f3f5f4, #0d1312);
+    --sup: light-dark(#ffffff, #151d1b);
+    --sup2: light-dark(#e8edeb, #1f2a27);
+    --borda: light-dark(#d3dbd8, #2c3a36);
+    --texto: light-dark(#13201c, #e4ece9);
+    --texto2: light-dark(#53635d, #9aaba5);
+    --cor: light-dark(#0b6b55, #5fd0b0);
+    --sobre-cor: light-dark(#ffffff, #06231b);
+    --erro: light-dark(#a8261c, #ff9187);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--cor); outline-offset: 2px; }
+  h1, h2 { margin: 0; line-height: 1.25; }
+  h1 { font-size: 22px; } h2 { font-size: 16px; }
+  .sub { color: var(--texto2); font-size: 14px; margin: 4px 0 0; }
+  .erro { color: var(--erro); font-size: 14px; margin: 0; }
+  .btn { border: 1px solid var(--borda); background: var(--sup); border-radius: 8px; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .btn.pri { background: var(--cor); border-color: var(--cor); color: var(--sobre-cor); font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .campo { border: 1px solid var(--borda); background: var(--sup); border-radius: 8px; padding: 8px 12px; min-height: 40px; width: 100%; }
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  #login { max-width: 360px; margin: 14vh auto 0; padding: 0 16px; }
+  #login form { display: grid; gap: 12px; margin-top: 20px; }
+  #login label { display: grid; gap: 4px; font-size: 14px; }
+
+  #app { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: start; }
+  .resumo { margin: 20px 0; font-size: 14px; color: var(--texto2); display: flex; gap: 6px 20px; flex-wrap: wrap; }
+  .resumo b { color: var(--texto); font-variant-numeric: tabular-nums; }
+  .painel { background: var(--sup); border: 1px solid var(--borda); border-radius: 10px; }
+
+  #conexao { padding: 20px; margin-bottom: 20px; display: grid; gap: 16px; }
+  .rotulo { font-size: 13px; color: var(--texto2); margin-bottom: 4px; }
+  code, pre { font-family: var(--mono); font-size: 13px; }
+  .copiavel { display: flex; gap: 8px; align-items: center; }
+  .copiavel code { flex: 1; min-width: 0; background: var(--sup2); border-radius: 8px; padding: 10px 12px; overflow-wrap: anywhere; }
+  pre { margin: 0; background: var(--sup2); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chave { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--borda); font-size: 14px; }
+  #novaChave { border: 1px solid var(--cor); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
+
+  .dados { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 420px; }
+  .col-lista { border-right: 1px solid var(--borda); display: flex; flex-direction: column; min-width: 0; }
+  .col-lista .topo { padding: 12px; border-bottom: 1px solid var(--borda); }
+  #lista { list-style: none; margin: 0; padding: 0; overflow: auto; max-height: 65vh; }
+  #lista button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--borda); background: none; padding: 10px 14px; cursor: pointer; display: grid; gap: 2px; }
+  #lista button:hover { background: var(--sup2); }
+  #lista button[aria-current="true"] { background: var(--sup2); box-shadow: inset 0 0 0 1px var(--cor); }
+  #lista button:focus-visible { outline-offset: -2px; }
+  .item-topo { display: flex; justify-content: space-between; gap: 8px; }
+  .item-topo b, .previa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .item-topo time { font-size: 13px; color: var(--texto2); white-space: nowrap; }
+  .previa { font: 12px var(--mono); color: var(--texto2); }
+  #mais { margin: 12px; }
+  #detalhe { padding: 20px; min-width: 0; }
+  #detalhe .topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; table-layout: fixed; }
+  td, th { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--borda); vertical-align: top; overflow-wrap: anywhere; font-weight: 400; }
+  th { width: 38%; color: var(--texto2); font: 13px var(--mono); }
+  .vazio { padding: 48px 20px; text-align: center; color: var(--texto2); }
+  @media (max-width: 760px) {
+    .dados { grid-template-columns: minmax(0, 1fr); }
+    .col-lista { border-right: 0; border-bottom: 1px solid var(--borda); }
+    #lista { max-height: 45vh; }
+  }
+</style>
+</head>
+<body>
+
+<main id="login" hidden>
+  <h1>Muse</h1>
+  <p class="sub">Entre com a mesma conta do Agente do Drive.</p>
+  <form id="formLogin">
+    <label>E-mail <input class="campo" id="email" type="email" autocomplete="username" required /></label>
+    <label>Senha <input class="campo" id="senha" type="password" autocomplete="current-password" required /></label>
+    <button class="btn pri">Entrar</button>
+    <p class="erro" id="erroLogin" role="alert"></p>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <header>
+    <div>
+      <h1>Muse: dados recebidos</h1>
+      <p class="sub" id="situacao" role="status">Conectando...</p>
+    </div>
+    <div class="linha">
+      <button class="btn" id="btConexao" aria-expanded="false" aria-controls="conexao">Conectar o Muse</button>
+      <button class="btn" id="btSair">Sair</button>
+    </div>
+  </header>
+
+  <div class="resumo">
+    <span>Total <b id="nTotal">...</b></span>
+    <span>Últimas 24 h <b id="n24">...</b></span>
+    <span>Último recebimento <b id="ultimo">...</b></span>
+  </div>
+  <p class="erro" id="erroApp" role="alert"></p>
+
+  <section class="painel" id="conexao" hidden>
+    <div>
+      <h2>Conectar o Muse</h2>
+      <p class="sub">Informe este endereço e uma chave no Muse. Ele deve enviar JSON por POST.</p>
+    </div>
+    <div>
+      <div class="rotulo">Endereço</div>
+      <div class="copiavel"><code id="url"></code><button class="btn" data-copiar="url">Copiar</button></div>
+    </div>
+    <div id="novaChave" hidden>
+      <b>Copie a chave agora. Ela não será exibida de novo.</b>
+      <div class="copiavel"><code id="chave"></code><button class="btn" data-copiar="chave">Copiar</button></div>
+      <div class="linha"><button class="btn" id="btTeste">Enviar um dado de teste</button><span id="respTeste" role="status"></span></div>
+    </div>
+    <div>
+      <div class="rotulo">Exemplo de chamada</div>
+      <pre id="exemplo"></pre>
+    </div>
+    <div>
+      <div class="rotulo">Chaves</div>
+      <form class="linha" id="formChave" style="flex-wrap:nowrap;margin-bottom:10px">
+        <input class="campo" id="nomeChave" maxlength="60" placeholder="Nome da chave, ex.: Muse produção" aria-label="Nome da chave" required />
+        <button class="btn pri" style="white-space:nowrap">Criar chave</button>
+      </form>
+      <div id="chaves"></div>
+    </div>
+  </section>
+
+  <section class="painel dados">
+    <div class="col-lista">
+      <div class="topo"><input class="campo" id="filtro" type="search" placeholder="Filtrar os itens carregados" aria-label="Filtrar os itens carregados" /></div>
+      <ul id="lista"></ul>
+      <button class="btn" id="mais" hidden>Carregar mais</button>
+    </div>
+    <div id="detalhe"></div>
+  </section>
+</main>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.5';
+
+const SUPABASE_URL = 'https://xtrvojnauvkkterogrst.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_JmhdMN8S7lSpCeaJANw_lQ_RRwZ2_OT';
+const URL_RECEBER = `${SUPABASE_URL}/functions/v1/muse-receber`;
+const PAGINA = 50;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+
+let eventos = [];
+let selecionado = null;
+let canal = null;
+let usuario = null;
+
+// Todo conteúdo recebido entra por textContent, nunca como HTML.
+function el(tag, props = {}, ...filhos) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...filhos);
+  return n;
+}
+const dataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
+const falhou = (oQue, error) => { $('erroApp').textContent = `${oQue}: ${error.message}`; };
+
+// Achata o JSON em linhas "campo.subcampo" → valor, para leitura rápida.
+function achatar(v, caminho = '', saida = []) {
+  if (saida.length >= 200) return saida;
+  if (v !== null && typeof v === 'object' && Object.keys(v).length) {
+    for (const [k, x] of Object.entries(v)) {
+      achatar(x, Array.isArray(v) ? `${caminho}[${k}]` : caminho ? `${caminho}.${k}` : k, saida);
+    }
+  } else saida.push([caminho, typeof v === 'string' ? v : JSON.stringify(v)]);
+  return saida;
+}
+
+function desenharLista() {
+  const termo = $('filtro').value.trim().toLowerCase();
+  const visiveis = eventos.filter((e) => !termo || `${e.tipo ?? ''} ${JSON.stringify(e.payload)}`.toLowerCase().includes(termo));
+  $('lista').replaceChildren(...visiveis.map((e) => {
+    const b = el('button', { onclick: () => { selecionado = e.id; desenharLista(); desenharDetalhe(); } },
+      el('span', { className: 'item-topo' }, el('b', { textContent: e.tipo ?? 'Sem tipo' }), el('time', { textContent: dataHora(e.recebido_em) })),
+      el('span', { className: 'previa', textContent: JSON.stringify(e.payload).slice(0, 120) }));
+    b.dataset.id = e.id;
+    b.setAttribute('aria-current', e.id === selecionado);
+    return el('li', {}, b);
+  }));
+  if (!visiveis.length) $('lista').append(el('li', { className: 'vazio', textContent: termo ? 'Nenhum item com esse texto.' : 'Nada recebido ainda.' }));
+}
+
+function desenharDetalhe() {
+  const e = eventos.find((x) => x.id === selecionado);
+  if (!e) {
+    $('detalhe').replaceChildren(el('p', { className: 'vazio', textContent: eventos.length ? 'Selecione um item para ver os dados.' : 'Quando o Muse enviar dados, eles aparecem aqui na hora. Para começar, abra "Conectar o Muse" e crie uma chave.' }));
+    return;
+  }
+  const linhas = achatar(e.payload);
+  const apagar = el('button', { className: 'btn', textContent: 'Excluir', onclick: async () => {
+    if (!confirm('Excluir este item? Não dá para desfazer.')) return;
+    const { error } = await sb.from('muse_eventos').delete().eq('id', e.id);
+    if (error) return falhou('Não foi possível excluir', error);
+    eventos = eventos.filter((x) => x.id !== e.id);
+    selecionado = null;
+    desenharLista(); desenharDetalhe(); contar();
+  } });
+  $('detalhe').replaceChildren(
+    el('div', { className: 'topo' },
+      el('div', {}, el('h2', { textContent: e.tipo ?? 'Sem tipo' }), el('p', { className: 'sub', textContent: `Recebido em ${dataHora(e.recebido_em)}, item ${e.id}` })), apagar),
+    el('table', {}, el('tbody', {}, ...linhas.map(([k, v]) => {
+      const th = el('th', { textContent: k || '(vazio)' }); th.scope = 'row';
+      return el('tr', {}, th, el('td', { textContent: v }));
+    }))),
+    ...(linhas.length >= 200 ? [el('p', { className: 'sub', textContent: 'Mostrando os 200 primeiros campos. O JSON abaixo está completo.' })] : []),
+    el('div', { className: 'rotulo', textContent: 'JSON recebido' }),
+    el('pre', { textContent: JSON.stringify(e.payload, null, 2) }));
+}
+
+async function contar() {
+  const tabela = () => sb.from('muse_eventos').select('id', { count: 'exact', head: true });
+  const [t, d] = await Promise.all([tabela(), tabela().gte('recebido_em', new Date(Date.now() - 864e5).toISOString())]);
+  $('nTotal').textContent = t.error ? 'indisponível' : t.count.toLocaleString('pt-BR');
+  $('n24').textContent = d.error ? 'indisponível' : d.count.toLocaleString('pt-BR');
+  $('ultimo').textContent = eventos[0] ? dataHora(eventos[0].recebido_em) : 'nenhum';
+}
+
+function juntar(novos) {
+  const porId = new Map([...eventos, ...novos].map((e) => [e.id, e]));
+  eventos = [...porId.values()].sort((a, b) => b.id - a.id);
+}
+
+async function carregar(antesDe) {
+  let q = sb.from('muse_eventos').select('id, tipo, payload, recebido_em').order('id', { ascending: false }).limit(PAGINA);
+  if (antesDe) q = q.lt('id', antesDe);
+  const { data, error } = await q;
+  if (error) return falhou('Não foi possível carregar os dados', error);
+  $('erroApp').textContent = '';
+  const primeira = !eventos.length;
+  juntar(data);
+  if (antesDe || primeira) $('mais').hidden = data.length < PAGINA;
+  selecionado ??= eventos[0]?.id ?? null;
+  desenharLista(); desenharDetalhe(); contar();
+}
+
+// Rajadas de eventos geram uma única atualização da tela.
+let agendado = null;
+function agendarDesenho() {
+  agendado ??= setTimeout(() => { agendado = null; desenharLista(); if (selecionado === null) { selecionado = eventos[0]?.id ?? null; desenharDetalhe(); } contar(); }, 250);
+}
+
+function assinar() {
+  canal = sb.channel('muse').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'muse_eventos' }, ({ new: e }) => {
+    juntar([e]);
+    agendarDesenho();
+  }).subscribe((estado) => {
+    const vivo = estado === 'SUBSCRIBED';
+    $('situacao').textContent = vivo ? 'Ao vivo: novos dados aparecem sozinhos.' : 'Sem conexão ao vivo. Tentando reconectar...';
+    if (vivo) carregar(); // recupera o que chegou antes de assinar ou durante uma queda
+  });
+}
+
+// ---------- chaves ----------
+
+function exemplo(chave) {
+  $('exemplo').textContent = `curl -X POST '${URL_RECEBER}' \\\n  -H 'Authorization: Bearer ${chave}' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"tipo": "teste", "mensagem": "Olá do Muse"}'`;
+}
+
+async function listarChaves() {
+  const { data, error } = await sb.from('muse_chaves').select('id, nome, prefixo, ultimo_uso_em').is('revogada_em', null).order('id', { ascending: false });
+  if (error) return falhou('Não foi possível carregar as chaves', error);
+  $('chaves').replaceChildren(...data.map((c) => el('div', { className: 'chave' },
+    el('span', {}, el('b', { textContent: c.nome }), ` ${c.prefixo}..., ${c.ultimo_uso_em ? `último uso em ${dataHora(c.ultimo_uso_em)}` : 'nunca usada'}`),
+    el('button', { className: 'btn', textContent: 'Revogar', onclick: async () => {
+      if (!confirm(`Revogar a chave "${c.nome}"? Quem usa essa chave para de enviar dados na hora.`)) return;
+      const { error } = await sb.rpc('muse_revogar_chave', { p_id: c.id });
+      if (error) return falhou('Não foi possível revogar', error);
+      if ($('chave').textContent.startsWith(c.prefixo)) { $('novaChave').hidden = true; $('chave').textContent = ''; exemplo('SUA_CHAVE'); }
+      listarChaves();
+    } }))));
+  if (!data.length) $('chaves').append(el('p', { className: 'sub', textContent: 'Nenhuma chave ativa.' }));
+}
+
+$('formChave').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const bt = ev.submitter; if (bt) bt.disabled = true;
+  const { data, error } = await sb.rpc('muse_criar_chave', { p_nome: $('nomeChave').value });
+  if (bt) bt.disabled = false;
+  if (error) return falhou('Não foi possível criar a chave', error);
+  $('chave').textContent = data; $('novaChave').hidden = false; $('nomeChave').value = ''; $('respTeste').textContent = '';
+  exemplo(data);
+  listarChaves();
+};
+
+$('btTeste').onclick = async () => {
+  $('respTeste').textContent = 'Enviando...';
+  try {
+    const r = await fetch(URL_RECEBER, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${$('chave').textContent}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: 'teste', mensagem: 'Enviado pela própria tela', enviado_em: new Date().toISOString() }),
+    });
+    const corpo = await r.json();
+    $('respTeste').textContent = r.ok ? 'Recebido. O item deve aparecer na lista.' : `Erro ${r.status}: ${corpo.erro ?? corpo.message ?? 'sem detalhes'}`;
+  } catch { $('respTeste').textContent = 'Não foi possível chamar o endereço.'; }
+};
+
+document.querySelectorAll('[data-copiar]').forEach((b) => { b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copiar).textContent); b.textContent = 'Copiado'; }
+  catch { b.textContent = 'Copie à mão'; }
+  setTimeout(() => { b.textContent = 'Copiar'; }, 1500);
+}; });
+$('btConexao').onclick = () => {
+  const abrir = $('conexao').hidden;
+  $('conexao').hidden = !abrir;
+  $('btConexao').setAttribute('aria-expanded', abrir);
+  if (abrir) listarChaves();
+};
+$('filtro').oninput = desenharLista;
+$('mais').onclick = () => carregar(eventos.at(-1)?.id);
+
+// ---------- acesso ----------
+
+$('formLogin').onsubmit = async (ev) => {
+  ev.preventDefault();
+  $('erroLogin').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('senha').value });
+  if (error) $('erroLogin').textContent = error.code === 'invalid_credentials' ? 'E-mail ou senha incorretos.' : `Não foi possível entrar: ${error.message}`;
+};
+// Recarregar limpa da memória os dados e a chave exibida.
+$('btSair').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+
+async function mostrar(sessao) {
+  const id = sessao?.user.id ?? null;
+  if (id && id === usuario) return; // renovação de token, nada muda
+  if (!id && usuario) return location.reload(); // sessão encerrada em outra aba
+  if (!id) { $('login').hidden = false; $('app').hidden = true; return; }
+  usuario = id;
+  const { data: permitido, error } = await sb.rpc('muse_tem_acesso');
+  if (error || !permitido) {
+    usuario = null;
+    $('login').hidden = false;
+    $('erroLogin').textContent = error ? `Não foi possível conferir o acesso: ${error.message}` : 'Esta conta não tem acesso ao Muse.';
+    return;
+  }
+  $('login').hidden = true; $('app').hidden = false;
+  $('url').textContent = URL_RECEBER;
+  exemplo('SUA_CHAVE');
+  await carregar();
+  assinar();
+}
+// Deixa o callback terminar antes de novas chamadas ao Supabase.
+sb.auth.onAuthStateChange((_ev, sessao) => setTimeout(() => mostrar(sessao), 0));
+</script>
+</body>
+</html>

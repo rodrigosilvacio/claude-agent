@@ -2,6 +2,26 @@
 
 Repositório com Projetos desenvolvidos com Claude Code como exemplo.
 
+## Muse (`/muse`)
+
+Recebe dados enviados pela aplicação Muse e mostra na tela em tempo real.
+O Muse envia JSON por POST para a edge function `muse-receber`, com a chave em
+`Authorization: Bearer <chave>` ou `x-api-key`. A chave é criada na própria
+tela ("Conectar o Muse"), aparece uma única vez e fica no banco só como hash.
+
+- **Corpo:** um objeto, ou uma lista de até 100 objetos (um item por objeto),
+  até 256 KB. O conteúdo é gravado como chegou; `tipo`, `type`, `evento` ou
+  `event`, se existir, vira o título do item.
+- **Respostas:** `201` gravado, `400` JSON inválido, `401` chave ausente,
+  errada ou revogada, `413` corpo grande demais, `500` falha interna (pode
+  reenviar). Não há deduplicação: um reenvio grava de novo.
+- **GET** com a chave confere a conexão sem gravar.
+- **Acesso à tela:** login e e-mail presente em `muse_acessos`.
+
+Migration `0065`. Deploy:
+`supabase functions deploy muse-receber --no-verify-jwt`. Testes:
+`cd supabase/functions/muse-receber && node --experimental-strip-types --test`.
+
 ## Agente do Drive (`/drive-agente`)
 
 Página de perguntas e respostas sobre os documentos de uma pasta do Google
