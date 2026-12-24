@@ -31,11 +31,13 @@ Decisões sobre pontos que o contrato deixa em aberto:
   ausência, nem em `mode: full`. No lote, vale a data de `generated_at`. Uma
   exclusão sem efeito conta em `ignored`. O registro sai da tabela, e
   `muse_exclusoes` impede que um envio atrasado o traga de volta. O JSON
-  original continua em `muse_envios`.
+  original continua em `muse_envios` até o fim da retenção.
+- **Retenção:** um job diário do `pg_cron` apaga o JSON original após 90 dias.
+  Identificador e resultado do envio ficam, para manter a idempotência.
 - **`is_demo: true`:** guardado e marcado. A tela nunca soma exemplo com real.
 - **Acesso à tela:** login e e-mail presente em `muse_acessos`.
 
-Migration `0065`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
+Migrations `0065` e `0066`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
 Testes: `cd supabase/functions/muse-api && node --experimental-strip-types --test`.
 
 ## Agente do Drive (`/drive-agente`)

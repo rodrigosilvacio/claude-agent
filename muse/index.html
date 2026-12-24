@@ -315,7 +315,9 @@ async function abrirEnvio(e) {
   abrirDetalhe(TIPOS[e.tipo] ?? e.tipo, `Recebido em ${dataHora(e.recebido_em)}`,
     campos([['Origem', e.source], ['Identificador', e.envio_id], ['Recebidos', r.received], ['Criados', r.created], ['Atualizados', r.updated], ['Ignorados', r.ignored], ['Excluídos', r.deleted]]),
     ...(r.errors.length ? [el('div', { className: 'rotulo', textContent: 'Itens recusados' }), campos(r.errors.map((x) => [x.external_id ?? 'sem identificador', x.message]))] : []),
-    el('div', { className: 'rotulo', textContent: 'JSON recebido' }), el('pre', { textContent: JSON.stringify(data.payload, null, 2) }));
+    el('div', { className: 'rotulo', textContent: 'JSON recebido' }), data.payload === null
+      ? el('p', { className: 'sub', textContent: 'Apagado após 90 dias, conforme a regra de retenção.' })
+      : el('pre', { textContent: JSON.stringify(data.payload, null, 2) }));
 }
 
 function resumir(r) {
