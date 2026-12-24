@@ -2,25 +2,41 @@
 
 Repositório com Projetos desenvolvidos com Claude Code como exemplo.
 
-## Muse (`/muse`)
+## Muse: Espaço Corretores (`/muse`)
 
-Recebe dados enviados pela aplicação Muse e mostra na tela em tempo real.
-O Muse envia JSON por POST para a edge function `muse-receber`, com a chave em
-`Authorization: Bearer <chave>` ou `x-api-key`. A chave é criada na própria
-tela ("Conectar o Muse"), aparece uma única vez e fica no banco só como hash.
+O Muse envia os atendimentos dos corretores para a edge function `muse-api` e
+a tela mostra tudo em tempo real: funil por etapa, follow-ups atrasados,
+valores e o histórico de envios com o JSON recebido.
 
-- **Corpo:** um objeto, ou uma lista de até 100 objetos (um item por objeto),
-  até 256 KB. O conteúdo é gravado como chegou; `tipo`, `type`, `evento` ou
-  `event`, se existir, vira o título do item.
-- **Respostas:** `201` gravado, `400` JSON inválido, `401` chave ausente,
-  errada ou revogada, `413` corpo grande demais, `500` falha interna (pode
-  reenviar). Não há deduplicação: um reenvio grava de novo.
-- **GET** com a chave confere a conexão sem gravar.
+URL base: `https://xtrvojnauvkkterogrst.supabase.co/functions/v1/muse-api`
+
+| Endpoint | Para quê |
+|---|---|
+| `GET /api/v1/health` | Testar URL e chave |
+| `POST /api/v1/integracoes/muse/atendimentos/sync` | Lote (até 2000 itens e 5 MB) |
+| `POST /api/v1/integracoes/muse/eventos` | Um evento por vez |
+| `GET /api/v1/integracoes/muse/atendimentos` | Conferência (`updated_since`, `limit` até 500, `offset`) |
+
+Decisões sobre pontos que o contrato deixa em aberto:
+
+- **Chave:** `Authorization: Bearer`. Criada na tela ("Conectar o Muse"),
+  exibida uma única vez e guardada só como hash. Limite de 120 chamadas por
+  minuto por chave (`429` com `Retry-After`).
+- **HMAC (só em `/eventos`, opcional):** configure a secret `MUSE_HMAC_SECRET`.
+  Se `X-Muse-Signature` vier, ela é sempre conferida; sem a secret, `401`.
+  `X-Muse-Timestamp` aceita segundos, milissegundos ou ISO 8601.
+- **Reenvio:** o mesmo `sync_id` devolve o resultado original com
+  `"duplicate": true`; o mesmo `event_id`, `"status": "duplicate"`.
+- **Exclusão:** só pela lista explícita ou por `atendimento.deleted`, nunca por
+  ausência, nem em `mode: full`. No lote, vale a data de `generated_at`. Uma
+  exclusão sem efeito conta em `ignored`. O registro sai da tabela, e
+  `muse_exclusoes` impede que um envio atrasado o traga de volta. O JSON
+  original continua em `muse_envios`.
+- **`is_demo: true`:** guardado e marcado. A tela nunca soma exemplo com real.
 - **Acesso à tela:** login e e-mail presente em `muse_acessos`.
 
-Migration `0065`. Deploy:
-`supabase functions deploy muse-receber --no-verify-jwt`. Testes:
-`cd supabase/functions/muse-receber && node --experimental-strip-types --test`.
+Migration `0065`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
+Testes: `cd supabase/functions/muse-api && node --experimental-strip-types --test`.
 
 ## Agente do Drive (`/drive-agente`)
 

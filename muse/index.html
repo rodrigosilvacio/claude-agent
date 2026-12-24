@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Muse: dados recebidos</title>
+<title>Muse: Espaço Corretores</title>
 <meta name="robots" content="noindex" />
 <style>
   :root {
@@ -40,8 +40,42 @@
 
   #app { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
   header { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: start; }
-  .resumo { margin: 20px 0; font-size: 14px; color: var(--texto2); display: flex; gap: 6px 20px; flex-wrap: wrap; }
-  .resumo b { color: var(--texto); font-variant-numeric: tabular-nums; }
+  .abas { display: flex; gap: 4px; margin: 20px 0 16px; border-bottom: 1px solid var(--borda); }
+  .abas button { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--texto2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .abas button[aria-pressed="true"] { color: var(--texto); font-weight: 600; border-bottom-color: var(--cor); }
+  .aviso { background: var(--sup2); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { padding: 14px 16px; }
+  .kpi span { font-size: 13px; color: var(--texto2); display: block; }
+  .kpi b { font-size: 24px; line-height: 1.3; }
+  .kpi.alerta b { color: var(--erro); }
+
+  #funil { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 16px; }
+  #funil button { text-align: left; padding: 10px 12px; cursor: pointer; min-width: 0; }
+  #funil button:hover { background: var(--sup2); }
+  #funil button[aria-pressed="true"] { border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
+  #funil span { display: block; font-size: 13px; color: var(--texto2); }
+  #funil b { font-size: 18px; }
+
+  .filtros { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filtros input { flex: 1 1 240px; width: auto; }
+  .filtros select { width: auto; max-width: 100%; }
+  .lista { border-collapse: collapse; margin: 0; table-layout: auto; }
+  .lista th, .lista td { width: auto; padding: 10px 14px; font: inherit; font-size: 14px; }
+  .lista th { color: var(--texto2); font-size: 13px; white-space: nowrap; }
+  .lista tbody tr:last-child td { border-bottom: 0; }
+  .lista tbody tr { cursor: pointer; }
+  .lista tbody tr:hover { background: var(--sup2); }
+  .lista .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lista small { display: block; color: var(--texto2); font-size: 13px; }
+  .abrir { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; cursor: pointer; }
+  .etapa { display: inline-block; background: var(--sup2); border-radius: 6px; padding: 2px 8px; font-size: 13px; white-space: nowrap; }
+  .atrasado { color: var(--erro); font-weight: 600; }
+
+  dialog { border: 1px solid var(--borda); border-radius: 12px; background: var(--sup); color: var(--texto); width: min(640px, calc(100vw - 24px)); max-height: 88vh; padding: 20px; overflow: auto; }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  dialog .topo { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 14px; }
   .painel { background: var(--sup); border: 1px solid var(--borda); border-radius: 10px; }
 
   #conexao { padding: 20px; margin-bottom: 20px; display: grid; gap: 16px; }
@@ -53,29 +87,19 @@
   .chave { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--borda); font-size: 14px; }
   #novaChave { border: 1px solid var(--cor); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
 
-  .dados { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 420px; }
-  .col-lista { border-right: 1px solid var(--borda); display: flex; flex-direction: column; min-width: 0; }
-  .col-lista .topo { padding: 12px; border-bottom: 1px solid var(--borda); }
-  #lista { list-style: none; margin: 0; padding: 0; overflow: auto; max-height: 65vh; }
-  #lista button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--borda); background: none; padding: 10px 14px; cursor: pointer; display: grid; gap: 2px; }
-  #lista button:hover { background: var(--sup2); }
-  #lista button[aria-current="true"] { background: var(--sup2); box-shadow: inset 0 0 0 1px var(--cor); }
-  #lista button:focus-visible { outline-offset: -2px; }
-  .item-topo { display: flex; justify-content: space-between; gap: 8px; }
-  .item-topo b, .previa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .item-topo time { font-size: 13px; color: var(--texto2); white-space: nowrap; }
-  .previa { font: 12px var(--mono); color: var(--texto2); }
-  #mais { margin: 12px; }
-  #detalhe { padding: 20px; min-width: 0; }
-  #detalhe .topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; table-layout: fixed; }
   td, th { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--borda); vertical-align: top; overflow-wrap: anywhere; font-weight: 400; }
   th { width: 38%; color: var(--texto2); font: 13px var(--mono); }
   .vazio { padding: 48px 20px; text-align: center; color: var(--texto2); }
-  @media (max-width: 760px) {
-    .dados { grid-template-columns: minmax(0, 1fr); }
-    .col-lista { border-right: 0; border-bottom: 1px solid var(--borda); }
-    #lista { max-height: 45vh; }
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    #funil { grid-template-columns: repeat(2, 1fr); }
+    .lista thead { display: none; }
+    .lista tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
+    .lista td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+    .lista td::before { content: attr(data-r); color: var(--texto2); font-size: 13px; text-align: left; flex: none; }
+    .lista td:first-child { text-align: left; display: block; }
+    .lista td:first-child::before { content: none; }
   }
 </style>
 </head>
@@ -95,7 +119,7 @@
 <main id="app" hidden>
   <header>
     <div>
-      <h1>Muse: dados recebidos</h1>
+      <h1>Espaço Corretores</h1>
       <p class="sub" id="situacao" role="status">Conectando...</p>
     </div>
     <div class="linha">
@@ -104,29 +128,24 @@
     </div>
   </header>
 
-  <div class="resumo">
-    <span>Total <b id="nTotal">...</b></span>
-    <span>Últimas 24 h <b id="n24">...</b></span>
-    <span>Último recebimento <b id="ultimo">...</b></span>
-  </div>
   <p class="erro" id="erroApp" role="alert"></p>
 
   <section class="painel" id="conexao" hidden>
     <div>
       <h2>Conectar o Muse</h2>
-      <p class="sub">Informe este endereço e uma chave no Muse. Ele deve enviar JSON por POST.</p>
+      <p class="sub">Informe a URL base e uma chave no Muse. Guarde a chave no cofre seguro do Muse, sem colar no chat.</p>
     </div>
     <div>
-      <div class="rotulo">Endereço</div>
+      <div class="rotulo">URL base</div>
       <div class="copiavel"><code id="url"></code><button class="btn" data-copiar="url">Copiar</button></div>
     </div>
     <div id="novaChave" hidden>
       <b>Copie a chave agora. Ela não será exibida de novo.</b>
       <div class="copiavel"><code id="chave"></code><button class="btn" data-copiar="chave">Copiar</button></div>
-      <div class="linha"><button class="btn" id="btTeste">Enviar um dado de teste</button><span id="respTeste" role="status"></span></div>
+      <div class="linha"><button class="btn" id="btTeste">Testar conexão</button><span id="respTeste" role="status"></span></div>
     </div>
     <div>
-      <div class="rotulo">Exemplo de chamada</div>
+      <div class="rotulo">Teste pelo terminal</div>
       <pre id="exemplo"></pre>
     </div>
     <div>
@@ -139,14 +158,31 @@
     </div>
   </section>
 
-  <section class="painel dados">
-    <div class="col-lista">
-      <div class="topo"><input class="campo" id="filtro" type="search" placeholder="Filtrar os itens carregados" aria-label="Filtrar os itens carregados" /></div>
-      <ul id="lista"></ul>
-      <button class="btn" id="mais" hidden>Carregar mais</button>
+  <nav class="abas" aria-label="Seções">
+    <button data-aba="atendimentos" aria-pressed="true">Atendimentos</button>
+    <button data-aba="envios" aria-pressed="false">Envios recebidos</button>
+  </nav>
+
+  <div id="atendimentos">
+    <p class="aviso" id="avisoDemo" hidden></p>
+    <div class="kpis" id="kpis"></div>
+    <div id="funil" role="group" aria-label="Filtrar por etapa"></div>
+    <div class="filtros">
+      <input class="campo" id="filtro" type="search" placeholder="Buscar cliente, interesse ou próxima ação" aria-label="Buscar" />
+      <select class="campo" id="corretor" aria-label="Corretor"></select>
+      <select class="campo" id="base" aria-label="Tipo de registro">
+        <option value="real">Dados reais</option>
+        <option value="demo">Dados de exemplo</option>
+      </select>
     </div>
-    <div id="detalhe"></div>
-  </section>
+    <div class="painel" id="lista"></div>
+  </div>
+
+  <div id="envios" hidden>
+    <div class="painel" id="listaEnvios"></div>
+  </div>
+
+  <dialog id="detalhe" aria-labelledby="tituloDetalhe"></dialog>
 </main>
 
 <script type="module">
@@ -154,14 +190,22 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.5';
 
 const SUPABASE_URL = 'https://xtrvojnauvkkterogrst.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_JmhdMN8S7lSpCeaJANw_lQ_RRwZ2_OT';
-const URL_RECEBER = `${SUPABASE_URL}/functions/v1/muse-receber`;
-const PAGINA = 50;
+const URL_BASE = `${SUPABASE_URL}/functions/v1/muse-api`;
+const PAGINA = 1000;
+const ETAPAS = {
+  novo_lead: 'Novo lead', qualificacao: 'Qualificação', visita_agendada: 'Visita agendada', proposta: 'Proposta',
+  negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido',
+};
+const TIPOS = {
+  sync: 'Sincronização em lote', 'atendimento.created': 'Atendimento criado', 'atendimento.updated': 'Atendimento atualizado',
+  'atendimento.contact_registered': 'Contato registrado', 'atendimento.deleted': 'Atendimento excluído',
+};
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
 
-let eventos = [];
-let selecionado = null;
-let canal = null;
+let atendimentos = [];
+let etapa = null;
+let base = null; // null até a primeira carga decidir entre real e exemplo
 let usuario = null;
 
 // Todo conteúdo recebido entra por textContent, nunca como HTML.
@@ -173,105 +217,155 @@ function el(tag, props = {}, ...filhos) {
 const dataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
 const falhou = (oQue, error) => { $('erroApp').textContent = `${oQue}: ${error.message}`; };
 
-// Achata o JSON em linhas "campo.subcampo" → valor, para leitura rápida.
-function achatar(v, caminho = '', saida = []) {
-  if (saida.length >= 200) return saida;
-  if (v !== null && typeof v === 'object' && Object.keys(v).length) {
-    for (const [k, x] of Object.entries(v)) {
-      achatar(x, Array.isArray(v) ? `${caminho}[${k}]` : caminho ? `${caminho}.${k}` : k, saida);
-    }
-  } else saida.push([caminho, typeof v === 'string' ? v : JSON.stringify(v)]);
-  return saida;
+const dia = (iso) => new Date(iso).toLocaleDateString('pt-BR');
+const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const aberto = (a) => a.etapa !== 'fechado' && a.etapa !== 'perdido';
+const atrasado = (a) => aberto(a) && new Date(a.follow_up_at) < new Date().setHours(0, 0, 0, 0);
+const somar = (l) => l.reduce((t, a) => t + a.valor_estimado, 0);
+
+function tabela(colunas, linhas, vazio) {
+  if (!linhas.length) return el('p', { className: 'vazio', textContent: vazio });
+  return el('table', { className: 'lista' },
+    el('thead', {}, el('tr', {}, ...colunas.map(([c, num]) => { const th = el('th', { textContent: c, className: num ? 'num' : '' }); th.scope = 'col'; return th; }))),
+    el('tbody', {}, ...linhas.map(({ celulas, abrir }) => el('tr', { onclick: abrir }, ...celulas.map((c, i) => {
+      const td = el('td', { className: colunas[i][1] ? 'num' : '' }, c);
+      td.dataset.r = colunas[i][0];
+      return td;
+    })))));
 }
 
-function desenharLista() {
+// Reais e exemplos nunca aparecem somados: a tela mostra um ou outro.
+function desenhar() {
+  const daBase = atendimentos.filter((a) => a.is_demo === (base === 'demo'));
+  const outros = atendimentos.length - daBase.length;
+  $('base').value = base ?? 'real';
+  $('avisoDemo').hidden = base !== 'demo' && !(outros && !daBase.length);
+  $('avisoDemo').textContent = base === 'demo'
+    ? 'Você está vendo registros fictícios de exemplo. Eles não entram nos números reais.'
+    : 'Ainda não há dados reais. Troque para "Dados de exemplo" para ver os registros fictícios.';
+
+  const nomes = [...new Set(daBase.map((a) => a.corretor))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const escolhido = nomes.includes($('corretor').value) ? $('corretor').value : '';
+  $('corretor').replaceChildren(new Option('Todos os corretores', ''), ...nomes.map((n) => new Option(n, n)));
+  $('corretor').value = escolhido;
+
   const termo = $('filtro').value.trim().toLowerCase();
-  const visiveis = eventos.filter((e) => !termo || `${e.tipo ?? ''} ${JSON.stringify(e.payload)}`.toLowerCase().includes(termo));
-  $('lista').replaceChildren(...visiveis.map((e) => {
-    const b = el('button', { onclick: () => { selecionado = e.id; desenharLista(); desenharDetalhe(); } },
-      el('span', { className: 'item-topo' }, el('b', { textContent: e.tipo ?? 'Sem tipo' }), el('time', { textContent: dataHora(e.recebido_em) })),
-      el('span', { className: 'previa', textContent: JSON.stringify(e.payload).slice(0, 120) }));
-    b.dataset.id = e.id;
-    b.setAttribute('aria-current', e.id === selecionado);
-    return el('li', {}, b);
+  const filtrados = daBase.filter((a) => (!escolhido || a.corretor === escolhido) &&
+    (!termo || `${a.cliente} ${a.interesse} ${a.proxima_acao} ${a.observacoes}`.toLowerCase().includes(termo)));
+
+  const abertos = filtrados.filter(aberto);
+  const vencidos = filtrados.filter(atrasado).length;
+  $('kpis').replaceChildren(...[
+    ['Em andamento', abertos.length], ['Valor em andamento', reais(somar(abertos))],
+    ['Follow-ups atrasados', vencidos, vencidos > 0], ['Valor fechado', reais(somar(filtrados.filter((a) => a.etapa === 'fechado')))],
+  ].map(([r, v, alerta]) => el('div', { className: `painel kpi${alerta ? ' alerta' : ''}` }, el('span', { textContent: r }), el('b', { textContent: v }))));
+
+  $('funil').replaceChildren(...Object.entries(ETAPAS).map(([k, nome]) => {
+    const l = filtrados.filter((a) => a.etapa === k);
+    const b = el('button', { className: 'painel', onclick: () => { etapa = etapa === k ? null : k; desenhar(); $('funil').querySelector(`[data-etapa=${k}]`).focus(); } },
+      el('span', { textContent: nome }), el('b', { textContent: l.length }), el('span', { textContent: reais(somar(l)) }));
+    b.dataset.etapa = k;
+    b.setAttribute('aria-pressed', etapa === k);
+    return b;
   }));
-  if (!visiveis.length) $('lista').append(el('li', { className: 'vazio', textContent: termo ? 'Nenhum item com esse texto.' : 'Nada recebido ainda.' }));
+
+  const visiveis = filtrados.filter((a) => !etapa || a.etapa === etapa)
+    .sort((a, b) => aberto(b) - aberto(a) || new Date(a.follow_up_at) - new Date(b.follow_up_at));
+  $('lista').replaceChildren(tabela(
+    [['Cliente'], ['Corretor'], ['Etapa'], ['Próxima ação'], ['Follow-up'], ['Valor', true]],
+    visiveis.map((a) => ({ abrir: () => abrirAtendimento(a), celulas: [
+      el('div', {}, el('button', { className: 'abrir', textContent: a.cliente }), el('small', { textContent: a.interesse })),
+      a.corretor, el('span', { className: 'etapa', textContent: ETAPAS[a.etapa] }), a.proxima_acao || 'Não definida',
+      el('span', { className: atrasado(a) ? 'atrasado' : '', textContent: dia(a.follow_up_at) + (atrasado(a) ? ' (atrasado)' : '') }),
+      reais(a.valor_estimado),
+    ] })),
+    atendimentos.length ? 'Nenhum atendimento com esses filtros.' : 'Nada recebido ainda. Abra "Conectar o Muse", crie uma chave e peça ao Muse para sincronizar.'));
 }
 
-function desenharDetalhe() {
-  const e = eventos.find((x) => x.id === selecionado);
-  if (!e) {
-    $('detalhe').replaceChildren(el('p', { className: 'vazio', textContent: eventos.length ? 'Selecione um item para ver os dados.' : 'Quando o Muse enviar dados, eles aparecem aqui na hora. Para começar, abra "Conectar o Muse" e crie uma chave.' }));
-    return;
-  }
-  const linhas = achatar(e.payload);
-  const apagar = el('button', { className: 'btn', textContent: 'Excluir', onclick: async () => {
-    if (!confirm('Excluir este item? Não dá para desfazer.')) return;
-    const { error } = await sb.from('muse_eventos').delete().eq('id', e.id);
-    if (error) return falhou('Não foi possível excluir', error);
-    eventos = eventos.filter((x) => x.id !== e.id);
-    selecionado = null;
-    desenharLista(); desenharDetalhe(); contar();
-  } });
+function abrirDetalhe(titulo, sub, ...conteudo) {
   $('detalhe').replaceChildren(
     el('div', { className: 'topo' },
-      el('div', {}, el('h2', { textContent: e.tipo ?? 'Sem tipo' }), el('p', { className: 'sub', textContent: `Recebido em ${dataHora(e.recebido_em)}, item ${e.id}` })), apagar),
-    el('table', {}, el('tbody', {}, ...linhas.map(([k, v]) => {
-      const th = el('th', { textContent: k || '(vazio)' }); th.scope = 'row';
-      return el('tr', {}, th, el('td', { textContent: v }));
-    }))),
-    ...(linhas.length >= 200 ? [el('p', { className: 'sub', textContent: 'Mostrando os 200 primeiros campos. O JSON abaixo está completo.' })] : []),
-    el('div', { className: 'rotulo', textContent: 'JSON recebido' }),
-    el('pre', { textContent: JSON.stringify(e.payload, null, 2) }));
+      el('div', {}, el('h2', { id: 'tituloDetalhe', textContent: titulo }), el('p', { className: 'sub', textContent: sub })),
+      el('button', { className: 'btn', textContent: 'Fechar', onclick: () => $('detalhe').close() })),
+    ...conteudo);
+  if (!$('detalhe').open) $('detalhe').showModal();
 }
 
-async function contar() {
-  const tabela = () => sb.from('muse_eventos').select('id', { count: 'exact', head: true });
-  const [t, d] = await Promise.all([tabela(), tabela().gte('recebido_em', new Date(Date.now() - 864e5).toISOString())]);
-  $('nTotal').textContent = t.error ? 'indisponível' : t.count.toLocaleString('pt-BR');
-  $('n24').textContent = d.error ? 'indisponível' : d.count.toLocaleString('pt-BR');
-  $('ultimo').textContent = eventos[0] ? dataHora(eventos[0].recebido_em) : 'nenhum';
+function campos(pares) {
+  return el('table', {}, el('tbody', {}, ...pares.map(([k, v]) => {
+    const th = el('th', { textContent: k }); th.scope = 'row'; th.style.font = 'inherit';
+    return el('tr', {}, th, el('td', { textContent: v }));
+  })));
 }
 
-function juntar(novos) {
-  const porId = new Map([...eventos, ...novos].map((e) => [e.id, e]));
-  eventos = [...porId.values()].sort((a, b) => b.id - a.id);
+function abrirAtendimento(a) {
+  abrirDetalhe(a.cliente, `${ETAPAS[a.etapa]}${a.is_demo ? ', registro de exemplo' : ''}`, campos([
+    ['Corretor', a.corretor], ['Interesse', a.interesse || 'Não informado'], ['Próxima ação', a.proxima_acao || 'Não definida'],
+    ['Próximo follow-up', dataHora(a.follow_up_at)], ['Último contato', dataHora(a.last_contact_at)],
+    ['Valor estimado', reais(a.valor_estimado)], ['Observações', a.observacoes || 'Nenhuma'],
+    ['Atualizado no Muse', dataHora(a.source_updated_at)], ['Recebido aqui', dataHora(a.received_at)],
+    ['Identificador', a.external_id],
+  ]));
 }
 
-async function carregar(antesDe) {
-  let q = sb.from('muse_eventos').select('id, tipo, payload, recebido_em').order('id', { ascending: false }).limit(PAGINA);
-  if (antesDe) q = q.lt('id', antesDe);
-  const { data, error } = await q;
-  if (error) return falhou('Não foi possível carregar os dados', error);
+async function abrirEnvio(e) {
+  const { data, error } = await sb.from('muse_envios').select('payload').eq('id', e.id).single();
+  if (error) return falhou('Não foi possível abrir o envio', error);
+  const r = e.resultado;
+  abrirDetalhe(TIPOS[e.tipo] ?? e.tipo, `Recebido em ${dataHora(e.recebido_em)}`,
+    campos([['Origem', e.source], ['Identificador', e.envio_id], ['Recebidos', r.received], ['Criados', r.created], ['Atualizados', r.updated], ['Ignorados', r.ignored], ['Excluídos', r.deleted]]),
+    ...(r.errors.length ? [el('div', { className: 'rotulo', textContent: 'Itens recusados' }), campos(r.errors.map((x) => [x.external_id ?? 'sem identificador', x.message]))] : []),
+    el('div', { className: 'rotulo', textContent: 'JSON recebido' }), el('pre', { textContent: JSON.stringify(data.payload, null, 2) }));
+}
+
+function resumir(r) {
+  const partes = [['created', 'criado'], ['updated', 'atualizado'], ['deleted', 'excluído'], ['ignored', 'ignorado']]
+    .filter(([k]) => r[k]).map(([k, n]) => `${r[k]} ${n}${r[k] > 1 ? 's' : ''}`);
+  return partes.join(', ') || 'Nenhuma mudança';
+}
+
+async function carregarEnvios() {
+  const { data, error } = await sb.from('muse_envios').select('id, source, envio_id, tipo, resultado, recebido_em').order('id', { ascending: false }).limit(50);
+  if (error) return falhou('Não foi possível carregar os envios', error);
+  $('listaEnvios').replaceChildren(tabela([['Envio'], ['Recebido em'], ['Resultado'], ['Recusados', true]], data.map((e) => ({ abrir: () => abrirEnvio(e), celulas: [
+    el('button', { className: 'abrir', textContent: TIPOS[e.tipo] ?? e.tipo }), dataHora(e.recebido_em), resumir(e.resultado),
+    el('span', { className: e.resultado.errors.length ? 'atrasado' : '', textContent: e.resultado.errors.length }),
+  ] })), 'Nenhum envio recebido ainda.'));
+}
+
+async function carregarAtendimentos() {
+  const todos = [];
+  for (let ultimo = 0; ;) {
+    const { data, error } = await sb.from('muse_atendimentos').select('*').gt('id', ultimo).order('id').limit(PAGINA);
+    if (error) return falhou('Não foi possível carregar os atendimentos', error);
+    todos.push(...data);
+    if (data.length < PAGINA) break;
+    ultimo = data.at(-1).id;
+  }
   $('erroApp').textContent = '';
-  const primeira = !eventos.length;
-  juntar(data);
-  if (antesDe || primeira) $('mais').hidden = data.length < PAGINA;
-  selecionado ??= eventos[0]?.id ?? null;
-  desenharLista(); desenharDetalhe(); contar();
+  atendimentos = todos;
+  // Abre nos dados reais; se só houver exemplos, abre neles.
+  if (base === null && todos.length) base = todos.some((a) => !a.is_demo) ? 'real' : 'demo';
+  desenhar();
 }
+const carregar = () => Promise.all([carregarAtendimentos(), carregarEnvios()]);
 
-// Rajadas de eventos geram uma única atualização da tela.
+// Rajadas de envios geram uma única recarga.
 let agendado = null;
-function agendarDesenho() {
-  agendado ??= setTimeout(() => { agendado = null; desenharLista(); if (selecionado === null) { selecionado = eventos[0]?.id ?? null; desenharDetalhe(); } contar(); }, 250);
-}
+const agendarCarga = () => { clearTimeout(agendado); agendado = setTimeout(carregar, 300); };
 
 function assinar() {
-  canal = sb.channel('muse').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'muse_eventos' }, ({ new: e }) => {
-    juntar([e]);
-    agendarDesenho();
-  }).subscribe((estado) => {
+  sb.channel('muse').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'muse_envios' }, agendarCarga).subscribe((estado) => {
     const vivo = estado === 'SUBSCRIBED';
-    $('situacao').textContent = vivo ? 'Ao vivo: novos dados aparecem sozinhos.' : 'Sem conexão ao vivo. Tentando reconectar...';
-    if (vivo) carregar(); // recupera o que chegou antes de assinar ou durante uma queda
+    $('situacao').textContent = vivo ? 'Ao vivo: o que o Muse envia aparece aqui sozinho.' : 'Sem conexão ao vivo. Tentando reconectar...';
+    if (vivo) agendarCarga(); // recupera o que chegou antes de assinar ou durante uma queda
   });
 }
 
 // ---------- chaves ----------
 
 function exemplo(chave) {
-  $('exemplo').textContent = `curl -X POST '${URL_RECEBER}' \\\n  -H 'Authorization: Bearer ${chave}' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"tipo": "teste", "mensagem": "Olá do Muse"}'`;
+  $('exemplo').textContent = `curl '${URL_BASE}/api/v1/health' \\\n  -H 'Authorization: Bearer ${chave}'`;
 }
 
 async function listarChaves() {
@@ -301,16 +395,12 @@ $('formChave').onsubmit = async (ev) => {
 };
 
 $('btTeste').onclick = async () => {
-  $('respTeste').textContent = 'Enviando...';
+  $('respTeste').textContent = 'Testando...';
   try {
-    const r = await fetch(URL_RECEBER, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${$('chave').textContent}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: 'teste', mensagem: 'Enviado pela própria tela', enviado_em: new Date().toISOString() }),
-    });
+    const r = await fetch(`${URL_BASE}/api/v1/health`, { headers: { Authorization: `Bearer ${$('chave').textContent}` } });
     const corpo = await r.json();
-    $('respTeste').textContent = r.ok ? 'Recebido. O item deve aparecer na lista.' : `Erro ${r.status}: ${corpo.erro ?? corpo.message ?? 'sem detalhes'}`;
-  } catch { $('respTeste').textContent = 'Não foi possível chamar o endereço.'; }
+    $('respTeste').textContent = r.ok ? 'API no ar e chave aceita.' : `Erro ${r.status}: ${corpo.error?.message ?? corpo.message ?? 'sem detalhes'}`;
+  } catch { $('respTeste').textContent = 'Não foi possível chamar a API.'; }
 };
 
 document.querySelectorAll('[data-copiar]').forEach((b) => { b.onclick = async () => {
@@ -324,8 +414,15 @@ $('btConexao').onclick = () => {
   $('btConexao').setAttribute('aria-expanded', abrir);
   if (abrir) listarChaves();
 };
-$('filtro').oninput = desenharLista;
-$('mais').onclick = () => carregar(eventos.at(-1)?.id);
+$('filtro').oninput = desenhar;
+$('corretor').onchange = desenhar;
+$('base').onchange = () => { base = $('base').value; etapa = null; desenhar(); };
+document.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => {
+  document.querySelectorAll('[data-aba]').forEach((x) => {
+    x.setAttribute('aria-pressed', x === b);
+    $(x.dataset.aba).hidden = x !== b;
+  });
+}; });
 
 // ---------- acesso ----------
 
@@ -352,7 +449,7 @@ async function mostrar(sessao) {
     return;
   }
   $('login').hidden = true; $('app').hidden = false;
-  $('url').textContent = URL_RECEBER;
+  $('url').textContent = URL_BASE;
   exemplo('SUA_CHAVE');
   await carregar();
   assinar();
