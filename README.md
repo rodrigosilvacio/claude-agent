@@ -15,7 +15,7 @@ URL base: `https://xtrvojnauvkkterogrst.supabase.co/functions/v1/muse-api`
 | `GET /api/v1/health` | Testar URL e chave |
 | `POST /api/v1/integracoes/muse/atendimentos/sync` | Lote (até 2000 itens e 5 MB) |
 | `POST /api/v1/integracoes/muse/eventos` | Um evento por vez |
-| `GET /api/v1/integracoes/muse/atendimentos` | Conferência (`updated_since`, `limit` até 500, `offset`) |
+| `GET /api/v1/integracoes/muse/atendimentos` | Conferência e busca do que foi editado na tela (`updated_since`, `limit` até 500, `offset`) |
 
 Decisões sobre pontos que o contrato deixa em aberto:
 
@@ -35,9 +35,14 @@ Decisões sobre pontos que o contrato deixa em aberto:
 - **Retenção:** um job diário do `pg_cron` apaga o JSON original após 90 dias.
   Identificador e resultado do envio ficam, para manter a idempotência.
 - **`is_demo: true`:** guardado e marcado. A tela nunca soma exemplo com real.
+- **Edição na tela:** grava no registro com `updated_at` novo. O Muse não aceita
+  conexão de fora, então ele busca a edição no `GET` de atendimentos, com
+  `updated_since` = horário da última busca, e aplica o que tiver `updated_at`
+  mais recente que o dele, preservando esse mesmo `updated_at`. Se os dois lados
+  editarem o mesmo registro, vale a edição mais recente, inteira.
 - **Acesso à tela:** login e e-mail presente em `muse_acessos`.
 
-Migrations `0065` e `0066`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
+Migrations `0065` a `0067`. Deploy: `supabase functions deploy muse-api --no-verify-jwt`.
 Testes: `cd supabase/functions/muse-api && node --experimental-strip-types --test`.
 
 ## Agente do Drive (`/drive-agente`)

@@ -97,10 +97,11 @@ export interface Envio {
   erros: { external_id: string | null; field: string | null; message: string }[];
 }
 
-export function lerJson(bruto: string): Objeto {
+export function lerJson(bruto: ArrayBuffer): Objeto {
   let corpo: unknown;
   try {
-    corpo = JSON.parse(bruto);
+    // fatal: byte inválido é recusado, em vez de virar outro caractere.
+    corpo = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bruto));
   } catch {
     throw new ErroApi(400, "invalid_json", "JSON malformado");
   }
@@ -135,7 +136,7 @@ export function lerSync(corpo: Objeto): Envio {
     }
   }
   for (const id of ids) {
-    if (typeof id === "string" && id.trim() && id.length <= 200) envio.excluir.push({ external_id: id, updated_at: gerado });
+    if (typeof id === "string" && id.trim() && [...id].length <= 200) envio.excluir.push({ external_id: id, updated_at: gerado });
     else {
       envio.erros.push({
         external_id: typeof id === "string" ? id : null, field: "deleted_external_ids", message: "external_id inválido",
