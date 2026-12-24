@@ -73,6 +73,12 @@
   .etapa { display: inline-block; background: var(--sup2); border-radius: 6px; padding: 2px 8px; font-size: 13px; white-space: nowrap; }
   .atrasado { color: var(--erro); font-weight: 600; }
 
+  .marca { display: block; font-size: 13px; color: var(--cor); font-weight: 600; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form label { display: grid; gap: 4px; font-size: 14px; align-content: start; min-width: 0; }
+  .form .larga { grid-column: 1 / -1; }
+  .form textarea { min-height: 88px; resize: vertical; font: inherit; color: inherit; }
+
   dialog { border: 1px solid var(--borda); border-radius: 12px; background: var(--sup); color: var(--texto); width: min(640px, calc(100vw - 24px)); max-height: 88vh; padding: 20px; overflow: auto; }
   dialog::backdrop { background: rgb(0 0 0 / .45); }
   dialog .topo { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 14px; }
@@ -94,6 +100,7 @@
   @media (max-width: 860px) {
     .kpis { grid-template-columns: repeat(2, 1fr); }
     #funil { grid-template-columns: repeat(2, 1fr); }
+    .form { grid-template-columns: minmax(0, 1fr); }
     .lista thead { display: none; }
     .lista tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
     .lista td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
@@ -196,6 +203,10 @@ const ETAPAS = {
   novo_lead: 'Novo lead', qualificacao: 'Qualificação', visita_agendada: 'Visita agendada', proposta: 'Proposta',
   negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido',
 };
+const CAMPOS = {
+  cliente: 'Cliente', corretor: 'Corretor', interesse: 'Interesse', etapa: 'Etapa', valor_estimado: 'Valor estimado',
+  proxima_acao: 'Próxima ação', follow_up_at: 'Próximo follow-up', last_contact_at: 'Último contato', observacoes: 'Observações',
+};
 const TIPOS = {
   sync: 'Sincronização em lote', 'atendimento.created': 'Atendimento criado', 'atendimento.updated': 'Atendimento atualizado',
   'atendimento.contact_registered': 'Contato registrado', 'atendimento.deleted': 'Atendimento excluído',
@@ -274,7 +285,7 @@ function desenhar() {
   $('lista').replaceChildren(tabela(
     [['Cliente'], ['Corretor'], ['Etapa'], ['Próxima ação'], ['Follow-up'], ['Valor', true]],
     visiveis.map((a) => ({ abrir: () => abrirAtendimento(a), celulas: [
-      el('div', {}, el('button', { className: 'abrir', textContent: a.cliente }), el('small', { textContent: a.interesse })),
+      el('div', {}, el('button', { className: 'abrir', textContent: a.cliente }), el('small', { textContent: a.interesse }), ...(editado(a) ? [el('span', { className: 'marca', textContent: 'Editado aqui' })] : [])),
       a.corretor, el('span', { className: 'etapa', textContent: ETAPAS[a.etapa] }), a.proxima_acao || 'Não definida',
       el('span', { className: atrasado(a) ? 'atrasado' : '', textContent: dia(a.follow_up_at) + (atrasado(a) ? ' (atrasado)' : '') }),
       reais(a.valor_estimado),
@@ -298,12 +309,55 @@ function campos(pares) {
   })));
 }
 
+// Quando o Muse manda uma versão mais nova, a marca some.
+const editado = (a) => a.editado_em !== null && a.editado_em === a.source_updated_at;
+
+// O campo datetime-local usa a hora do aparelho, sem fuso.
+const paraCampo = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+
+function editarAtendimento(a) {
+  const LIMITES = { cliente: 120, corretor: 80, interesse: 160, proxima_acao: 200, observacoes: 600 };
+  const entradas = {};
+  const rotulos = Object.entries(CAMPOS).map(([k, nome]) => {
+    let c;
+    if (k === 'etapa') { c = el('select', { className: 'campo' }, ...Object.entries(ETAPAS).map(([v, n]) => new Option(n, v))); c.value = a.etapa; }
+    else if (k === 'observacoes') c = el('textarea', { className: 'campo', value: a[k] });
+    else if (k.endsWith('_at')) c = el('input', { className: 'campo', type: 'datetime-local', value: paraCampo(a[k]), required: true });
+    else if (k === 'valor_estimado') c = el('input', { className: 'campo', type: 'number', min: 0, step: 1, value: a[k], required: true });
+    else c = el('input', { className: 'campo', value: a[k], required: k === 'cliente' || k === 'corretor' });
+    if (LIMITES[k]) c.maxLength = LIMITES[k];
+    entradas[k] = { c, inicial: c.value };
+    return el('label', { className: ['interesse', 'proxima_acao', 'observacoes'].includes(k) ? 'larga' : '' }, k === 'valor_estimado' ? 'Valor estimado (R$)' : nome, c);
+  });
+  const erro = el('p', { className: 'erro larga' });
+  erro.setAttribute('role', 'alert');
+  const salvar = el('button', { className: 'btn pri', textContent: 'Salvar alteração' });
+  const form = el('form', { className: 'form', onsubmit: async (ev) => {
+    ev.preventDefault();
+    const novos = {};
+    for (const [k, { c, inicial }] of Object.entries(entradas)) {
+      // Campo intocado segue exatamente como estava (as datas têm segundos que o formulário não mostra).
+      novos[k] = c.value === inicial ? a[k] : k.endsWith('_at') ? new Date(c.value).toISOString() : k === 'valor_estimado' ? Number(c.value) : c.value;
+    }
+    salvar.disabled = true;
+    const { error } = await sb.rpc('muse_editar', { p_id: a.id, p_base: a.source_updated_at, p_campos: novos });
+    salvar.disabled = false;
+    if (error) { erro.textContent = `Não foi possível salvar: ${error.message}`; return; }
+    $('detalhe').close();
+    carregar();
+  } }, ...rotulos, erro, el('div', { className: 'linha larga' }, salvar, el('button', { className: 'btn', type: 'button', textContent: 'Cancelar', onclick: () => abrirAtendimento(a) })));
+  abrirDetalhe('Editar atendimento', 'O Muse recebe a alteração na próxima vez que consultar esta aplicação.', form);
+}
+
 function abrirAtendimento(a) {
-  abrirDetalhe(a.cliente, `${ETAPAS[a.etapa]}${a.is_demo ? ', registro de exemplo' : ''}`, campos([
+  const editar = el('button', { className: 'btn pri', textContent: 'Editar', onclick: () => editarAtendimento(a) });
+  editar.style.marginBottom = '14px';
+  abrirDetalhe(a.cliente, `${ETAPAS[a.etapa]}${a.is_demo ? ', registro de exemplo' : ''}`, editar, campos([
     ['Corretor', a.corretor], ['Interesse', a.interesse || 'Não informado'], ['Próxima ação', a.proxima_acao || 'Não definida'],
     ['Próximo follow-up', dataHora(a.follow_up_at)], ['Último contato', dataHora(a.last_contact_at)],
     ['Valor estimado', reais(a.valor_estimado)], ['Observações', a.observacoes || 'Nenhuma'],
-    ['Atualizado no Muse', dataHora(a.source_updated_at)], ['Recebido aqui', dataHora(a.received_at)],
+    ['Última atualização', dataHora(a.source_updated_at)],
+    ...(editado(a) ? [['Editado aqui por', a.editado_por]] : []), ['Recebido aqui', dataHora(a.received_at)],
     ['Identificador', a.external_id],
   ]));
 }

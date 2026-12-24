@@ -18,6 +18,7 @@ const lote = {
 const evento = {
   event_id: "e1", event_type: "atendimento.updated", occurred_at: "2026-12-24T23:10:00.000Z", source: "muse", data: item,
 };
+const bytes = (t: string) => new TextEncoder().encode(t).buffer as ArrayBuffer;
 const erro = (status: number, field?: string) => (e: unknown) =>
   e instanceof ErroApi && e.status === status && e.field === field;
 
@@ -60,7 +61,8 @@ test("sync com envelope inválido é recusado inteiro", () => {
   assert.throws(() => lerSync({ ...lote, items: undefined }), erro(400, "items"));
   assert.throws(() => lerSync({ ...lote, mode: "x" }), erro(422, "mode"));
   assert.throws(() => lerSync({ ...lote, items: Array(MAX_ITENS + 1).fill(item) }), erro(413));
-  for (const t of ["{", "[]", "null", ""]) assert.throws(() => lerJson(t), erro(400), t);
+  for (const t of ["{", "[]", "null", ""]) assert.throws(() => lerJson(bytes(t)), erro(400), t);
+  assert.throws(() => lerJson(new Uint8Array([123, 34, 97, 34, 58, 34, 255, 34, 125]).buffer), erro(400), "UTF-8 inválido");
 });
 
 test("evento: exclusão só pede external_id e updated_at", () => {

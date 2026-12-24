@@ -45,7 +45,6 @@ async function lerCorpo(req: Request): Promise<ArrayBuffer> {
   if (corpo.byteLength > MAX_BYTES) throw grande;
   return corpo;
 }
-const comoJson = (corpo: ArrayBuffer) => lerJson(new TextDecoder().decode(corpo));
 
 async function processar(chaveId: number, e: Envio) {
   const { data, error } = await supabase.rpc("muse_processar", {
@@ -61,24 +60,25 @@ async function processar(chaveId: number, e: Envio) {
 }
 
 async function sync(req: Request, chaveId: number): Promise<Response> {
-  const envio = lerSync(comoJson(await lerCorpo(req)));
+  const envio = lerSync(lerJson(await lerCorpo(req)));
   return json({ sync_id: envio.envio_id, ...await processar(chaveId, envio) });
 }
 
 async function evento(req: Request, chaveId: number): Promise<Response> {
   const corpo = await lerCorpo(req);
   await conferirAssinatura(req.headers, corpo, SEGREDO_HMAC);
-  const envio = lerEvento(comoJson(corpo));
+  const envio = lerEvento(lerJson(corpo));
   const r = await processar(chaveId, envio);
   const result = ["created", "updated", "deleted"].find((k) => r[k] > 0) ?? "ignored";
   return json({ event_id: envio.envio_id, status: r.duplicate ? "duplicate" : "processed", result });
 }
 
+// Também é por aqui que o Muse busca o que foi editado na tela.
 async function listar(req: Request): Promise<Response> {
   const { desde, limit, offset } = lerConsulta(new URL(req.url).searchParams);
   let contagem = supabase.from("muse_atendimentos").select("id", { count: "exact", head: true });
   let consulta = supabase.from("muse_atendimentos").select(
-    "source, external_id, corretor, cliente, interesse, etapa, proxima_acao, follow_up_at, last_contact_at, valor_estimado, observacoes, is_demo, source_updated_at",
+    "external_id, corretor, cliente, interesse, etapa, proxima_acao, follow_up_at, last_contact_at, valor_estimado, observacoes, is_demo, source_updated_at",
   ).order("id").range(offset, offset + limit - 1);
   if (desde) {
     contagem = contagem.gte("source_updated_at", desde);
